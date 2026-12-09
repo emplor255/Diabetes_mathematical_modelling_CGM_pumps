@@ -1,0 +1,31 @@
+% Requires booktabs and graphicx.
+\begin{table}[htbp]
+\centering
+\caption{Overall in-sample goodness of fit across all fitted participants and meals.}
+\label{tab:fit-overall}
+\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrr}
+\toprule
+Outcome & Proposed 3-state & Reduced 2-state \\
+\midrule
+Participants & 30 & 30 \\
+Meal windows & 147 & 147 \\
+CGM observations & 4,452 & 4,452 \\
+Pooled RMSE (mg/dL) & 10.43 & 10.94 \\
+Pooled MAE (mg/dL) & 6.81 & 7.23 \\
+Participant RMSE, median [Q1, Q3] & 9.04 [7.72, 10.86] & 9.61 [7.87, 11.23] \\
+Participant MAE, median [Q1, Q3] & 6.42 [5.06, 7.49] & 7.23 [5.21, 7.68] \\
+Within-event $R^2$ & 0.690 & 0.659 \\
+Event $R^2$, median [Q1, Q3] & 0.604 [0.325, 0.857] & 0.593 [0.271, 0.822] \\
+Events with $R^2$ $<$ 0 & 22/147 & 21/147 \\
+Lower participant RMSE & 26/30 & 4/30 \\
+Lower nominal AIC & 16/30 & 14/30 \\
+Lower nominal BIC & 12/30 & 18/30 \\
+\bottomrule
+\end{tabular}}
+\par\smallskip
+\begin{minipage}{\linewidth}\footnotesize
+All fitted participants and meal windows are included, with no outcome-based exclusions. Errors are unweighted and in-sample at the observed times ($t\geq0$); the meal-time observation also informs model initialization. Pooled RMSE and MAE weight observations equally; participant summaries weight people equally. Within-event $R^2=1-\sum_e\mathrm{SSE}_e/\sum_e\sum_t(G_{et}-\bar G_e)^2$, which removes between-event baseline differences. Event summaries include negative $R^2$ values; constant-glucose events have undefined $R^2$. Q1 and Q3 are quartiles, not confidence bounds. Lower-metric counts compare the two models within each participant. AIC/BIC are nominal residual-based criteria from the original fit, without a serial-correlation correction. These are training fits, not held-out validation.
+\end{minipage}
+\end{table}

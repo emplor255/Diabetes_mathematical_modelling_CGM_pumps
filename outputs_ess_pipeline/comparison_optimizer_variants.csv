@@ -1,0 +1,5 @@
+variant,proposed pooled RMSE,proposed total objective,proposed lower/same/higher vs paper,reduced pooled RMSE,reduced total objective,reduced lower/same/higher vs paper,"eSS time (s, total)"
+Two-stage (paper),10.83,7881.9,0/30/0,11.26,8419.4,0/30/0,–
+"eSS, 1 run",10.51,7647.2,17/9/4,10.95,8253.6,17/13/0,340
+"eSS, best of 3 runs",10.45,7627.8,19/8/3,10.95,8253.1,17/13/0,1000
+"eSS, 3 runs + 1 SME-seeded run (final)",10.43,7610.6,21/8/1,10.94,8252.4,17/13/0,1563

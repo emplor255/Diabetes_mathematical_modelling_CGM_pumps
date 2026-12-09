@@ -282,16 +282,22 @@ def main():
     parser.add_argument("--cases", nargs="+", choices=list(SOURCES), default=list(SOURCES),
                         help="Recompute these cases; preserve the other case's saved artifacts and summary rows")
     parser.add_argument("--case01-window", choices=["first_meal", "full_record"], default="first_meal")
+    parser.add_argument("--fit-optimizer", choices=["multistart", "ess"], default="multistart",
+                        help="multistart (original) or enhanced scatter search (ESS.md)")
+    parser.add_argument("--ess-max-evals", type=int, default=4000)
+    parser.add_argument("--only-selected", action="store_true",
+                        help="report only --cases (do not require saved results of the others)")
     args = parser.parse_args()
     cfg = ExperimentConfig(fit_starts=args.fit_starts, fit_max_nfev=args.fit_max_nfev,
                            control_maxiter=args.control_maxiter,
-                           fit_start_strategy=args.fit_start_strategy, fit_loss=args.fit_loss)
+                           fit_start_strategy=args.fit_start_strategy, fit_loss=args.fit_loss,
+                           fit_optimizer=args.fit_optimizer, ess_max_evals=args.ess_max_evals)
     output = args.output
     output.mkdir(parents=True, exist_ok=True)
     figures = output / "figures"
     figures.mkdir(exist_ok=True)
     all_fits, all_summaries, audits, numerical = [], [], {}, []
-    unselected = set(SOURCES) - set(args.cases)
+    unselected = set() if args.only_selected else set(SOURCES) - set(args.cases)
     if unselected:
         # Require existing complete summaries rather than silently dropping case 2.
         saved_fits = pd.read_csv(output / "fit_summary.csv")

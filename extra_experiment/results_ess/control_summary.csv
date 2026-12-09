@@ -1,0 +1,3 @@
+case,scenario,paper_objective,mean_glucose,min_glucose,max_glucose,time_70_110_pct,time_70_180_pct,time_below_70_pct,time_above_180_pct,total_unitless_control,max_unitless_control,selected_control,optimizer_success
+case_01,Recorded boluses only,7866.10367339227,152.17808051360868,79.0,208.99974248536282,19.71246848993315,69.86394937592347,0.0,30.13605062407652,0.0,0.0,optimizer start 2,True
+case_01,Recorded boluses + optimized unitless control,5381.424854969364,140.87206717728876,76.94498746075038,197.55685599754094,20.019926921943846,78.70885009397183,0.0,21.29114990602816,26.877363953512365,10.0,optimizer start 2,True

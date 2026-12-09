@@ -1,0 +1,23 @@
+{
+  "run_dir": "outputs_ess_pipeline",
+  "participants": [
+    "2133-015",
+    "2133-012",
+    "2133-004"
+  ],
+  "steps": [
+    0.01,
+    0.005
+  ],
+  "workers": 3,
+  "output": "outputs_control_sensitivity",
+  "figure_only": false,
+  "control_config": {
+    "horizon_hours": 2.5,
+    "integration_step_minutes": 1.0,
+    "control_bin_minutes": 15.0,
+    "max_control_intensity": 10.0,
+    "control_penalty": 1.0,
+    "optimizer_maxiter": 60
+  }
+}

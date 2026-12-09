@@ -30,6 +30,8 @@ class ExperimentConfig:
     control_maxiter: int = 80
     rtol: float = 1e-6
     atol: float = 1e-8
+    fit_optimizer: str = "multistart"  # or "ess": enhanced scatter search (ESS.md)
+    ess_max_evals: int = 4000
 
 
 def prepare_record(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
@@ -158,6 +160,8 @@ def fit_record(record, reference, config=None):
         raise ValueError("At least one fit start is required")
     if cfg.fit_start_strategy not in {"local", "mixed"} or cfg.fit_loss not in {"soft_l1", "linear"}:
         raise ValueError("Unknown initialization strategy or fit loss")
+    if cfg.fit_optimizer not in {"multistart", "ess"}:
+        raise ValueError("Unknown fit optimizer")
     times = record.time_min.to_numpy() / 60.0
     observed = record.glucose.to_numpy()
     lower, upper = np.log(BOUNDS[:, 0]), np.log(BOUNDS[:, 1])
@@ -175,6 +179,12 @@ def fit_record(record, reference, config=None):
     def residual(log_p):
         return (simulate(record, reference, np.exp(log_p), times, cfg)[:, 1] - observed) / 5.
 
+    if cfg.fit_optimizer == "ess":
+        best_x, best_success, runs = _fit_record_ess(residual, lower, upper, cfg, len(observed))
+        selected = int(np.argmin([run["cost"] for run in runs]))
+        return _finish_fit(record, reference, cfg, times, observed, residual, best_x,
+                           best_success, selected, runs)
+
     runs, candidates = [], []
     for number, start in enumerate(starts):
         fit = least_squares(residual, start, bounds=(lower, upper), loss=cfg.fit_loss,
@@ -190,13 +200,73 @@ def fit_record(record, reference, config=None):
         print(f"  fit start {number + 1}: cost={fit.cost:.3f}, success={fit.success}, nfev={fit.nfev}", flush=True)
     selected = min(range(len(candidates)), key=lambda i: candidates[i].cost)
     best = candidates[selected]
-    parameters = np.exp(best.x)
+    return _finish_fit(record, reference, cfg, times, observed, residual, best.x,
+                       bool(best.success), selected, runs)
+
+
+def _fit_record_ess(residual, lower, upper, cfg, n_obs):
+    """eSS-LOG over the seven log parameters with the same robust objective and
+    the same local solver settings as the multi-start fit.
+
+    Integration failures anywhere in the bound box get a large residual instead
+    of stopping the search. Every local search is reported as one row of ``runs``.
+    """
+    from diabetes_paper.ess import ESSOptions, ess
+
+    def safe_residual(log_p):
+        try:
+            r = residual(log_p)
+        except (RuntimeError, ValueError, FloatingPointError):
+            return np.full(n_obs, 1e3)
+        return np.where(np.isfinite(r), r, 1e3)
+
+    def rho(r):
+        z = r * r
+        return z if cfg.fit_loss == "linear" else 2.0 * (np.sqrt(1.0 + z) - 1.0)
+
+    def objective(batch):
+        return np.array([float(np.sum(rho(safe_residual(z)))) for z in np.atleast_2d(batch)])
+
+    runs = []
+
+    def local(z0):
+        fit = least_squares(safe_residual, np.clip(z0, lower + 1e-8, upper - 1e-8),
+                            bounds=(lower, upper), loss=cfg.fit_loss, f_scale=1.,
+                            max_nfev=cfg.fit_max_nfev, diff_step=1e-4,
+                            xtol=1e-7, ftol=1e-7, gtol=1e-7)
+        nfev = int(fit.nfev) + int(fit.njev or 0) * len(z0)
+        run = {"start": len(runs) + 1, "cost": float(fit.cost), "success": bool(fit.success),
+               "nfev": nfev, "status": int(fit.status), "message": fit.message,
+               "rmse": float(np.sqrt(np.mean((5 * fit.fun)**2))), "loss": cfg.fit_loss,
+               "optimizer": "eSS local search"}
+        run.update(dict(zip(NAMES, map(float, np.exp(fit.x)))))
+        run.update({f"initial_{name}": float(value) for name, value in zip(NAMES, np.exp(z0))})
+        runs.append(run)
+        print(f"  eSS local search {len(runs)}: cost={fit.cost:.3f}, nfev={nfev}", flush=True)
+        return fit.x, float(2.0 * fit.cost), nfev
+
+    result = ess(objective, lower, upper, ESSOptions(max_evals=cfg.ess_max_evals),
+                 local_solver=local, seed=cfg.seed)
+    best = int(np.argmin([run["cost"] for run in runs])) if runs else None
+    if best is None or 2.0 * runs[best]["cost"] > result.fun:
+        # the incumbent came from the global phase: refine it once more
+        local(result.x)
+        best = len(runs) - 1
+    best_x = np.log(np.array([runs[best][name] for name in NAMES]))
+    print(f"  eSS: {result.nfev} evaluations, {result.n_local} local searches, "
+          f"best cost={runs[best]['cost']:.3f}", flush=True)
+    return best_x, bool(runs[best]["success"]), runs
+
+
+def _finish_fit(record, reference, cfg, times, observed, residual, best_x, best_success,
+                selected, runs):
+    parameters = np.exp(best_x)
     prediction = simulate(record, reference, parameters, times, cfg)[:, 1]
     # Finite-difference data-only Jacobian in log parameter coordinates (not the
     # robust-loss-rescaled optimizer Jacobian). All seven fitted parameters count.
     epsilon = 1e-4
-    jacobian = np.column_stack([(residual(best.x + np.eye(7)[j] * epsilon)
-                                 - residual(best.x - np.eye(7)[j] * epsilon)) / (2 * epsilon)
+    jacobian = np.column_stack([(residual(best_x + np.eye(7)[j] * epsilon)
+                                 - residual(best_x - np.eye(7)[j] * epsilon)) / (2 * epsilon)
                                 for j in range(7)])
     singular = np.linalg.svd(jacobian, compute_uv=False)
     condition = float(singular[0] / singular[-1]) if singular[-1] > 1e-12 else float("inf")
@@ -209,7 +279,8 @@ def fit_record(record, reference, config=None):
                 "rmse": float(np.sqrt(np.mean(errors**2))), "mae": float(np.mean(abs(errors))),
                 "r2": float(1 - np.sum(errors**2) / variance) if variance > 0 else np.nan,
                 "constant_first_BG_rmse": float(np.sqrt(np.mean((observed - observed[0])**2))),
-                "optimizer_success": bool(best.success), "selected_start": selected + 1,
+                "optimizer_success": bool(best_success), "selected_start": selected + 1,
+                "fit_optimizer": cfg.fit_optimizer,
                 "data_log_jacobian_condition": condition})
     position = (parameters - BOUNDS[:, 0]) / np.ptp(BOUNDS, axis=1)
     diagnostics = pd.DataFrame({"parameter": NAMES, "estimate": parameters,

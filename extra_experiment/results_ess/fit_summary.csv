@@ -1,0 +1,2 @@
+alpha,beta0,beta1,gamma,delta,meal_gain,bolus_gain,beta2_derived,K_fixed_mg_dl,reference_glucose,n_observations,n_fitted_parameters,rmse,mae,r2,constant_first_BG_rmse,optimizer_success,selected_start,fit_optimizer,data_log_jacobian_condition,case
+0.3905449307666037,0.00010000001738489584,0.02163046595122935,0.0010000000040491018,1.0349056464312831,29.99999985851992,29.999945341737174,3.4349138186535835,120.0,79.0,29,7,6.4896762892148026,3.9925979129693,0.97901230097656,84.65161871886525,True,1,ess,282035129.20696497,case_01

@@ -1,0 +1,64 @@
+{
+  "runs": 50,
+  "scenarios": [
+    "single_meal",
+    "three_meals"
+  ],
+  "methods": [
+    "Two-stage (current)",
+    "eSS-LOG",
+    "MS-LOG"
+  ],
+  "budget_single": 4000,
+  "budget_multi": 4000,
+  "local_max_nfev": 100,
+  "noise_sd": 2.0,
+  "noise_seed": 7,
+  "noise_mode": "per-run",
+  "seed0": 1000,
+  "workers": 4,
+  "output": "outputs_ess_noise2",
+  "summarize_only": false,
+  "theta0_kinetic": {
+    "alpha": 1.5,
+    "beta0": 0.02,
+    "beta1": 0.5,
+    "gamma": 5.0,
+    "delta": 2.0
+  },
+  "reference_glucose": 85.0,
+  "scenarios_spec": {
+    "single_meal": {
+      "amplitude": [
+        100.0
+      ],
+      "delay_h": [
+        0.25
+      ],
+      "initial_glucose": [
+        85.0
+      ]
+    },
+    "three_meals": {
+      "amplitude": [
+        60.0,
+        120.0,
+        200.0
+      ],
+      "delay_h": [
+        0.15,
+        0.3,
+        0.45
+      ],
+      "initial_glucose": [
+        85.0,
+        95.0,
+        78.0
+      ]
+    }
+  },
+  "sampling_min": 5,
+  "horizon_min": 150,
+  "objective": "weighted least squares, sd 5 mg/dL",
+  "data_generator": "DOP853 rtol=atol=1e-11"
+}

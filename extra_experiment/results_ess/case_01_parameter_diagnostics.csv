@@ -1,0 +1,8 @@
+parameter,estimate,lower,upper,near_lower_0_5pct,near_upper_0_5pct
+alpha,0.3905449307666037,0.05,10.0,False,False
+beta0,0.00010000001738489584,0.0001,2.0,True,False
+beta1,0.02163046595122935,1e-06,1.0,False,False
+gamma,0.0010000000040491018,0.001,10.0,True,False
+delta,1.0349056464312831,0.05,10.0,False,False
+meal_gain,29.99999985851992,0.01,30.0,False,True
+bolus_gain,29.999945341737174,0.0001,30.0,False,True
